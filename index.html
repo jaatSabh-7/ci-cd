@@ -1,0 +1,1851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CI/CD Mastery — Go & JS/TS with GitHub Actions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e17;
+    --bg2: #0f1623;
+    --bg3: #141d2e;
+    --surface: #1a2438;
+    --border: #1e2d47;
+    --go: #00ADD8;
+    --go-dim: #0088aa;
+    --ts: #f7df1e;
+    --ts-dim: #c4b216;
+    --js: #f7df1e;
+    --green: #3ddc97;
+    --red: #ff5f6d;
+    --orange: #ff9f43;
+    --text: #e2eaf5;
+    --muted: #6b7fa3;
+    --accent: #4f9cf9;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* ── GRID NOISE BACKGROUND ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.18;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    z-index: 1;
+    padding: 80px 40px 60px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .hero-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .hero-label::before {
+    content: '';
+    width: 30px; height: 1px;
+    background: var(--accent);
+  }
+
+  .hero h1 {
+    font-family: var(--sans);
+    font-size: clamp(2.4rem, 5vw, 4.2rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    margin-bottom: 24px;
+  }
+
+  .hero h1 .go-word { color: var(--go); }
+  .hero h1 .ts-word { color: var(--ts); }
+
+  .hero-sub {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--muted);
+    max-width: 580px;
+    line-height: 1.8;
+    margin-bottom: 40px;
+  }
+
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 50px;
+  }
+
+  .pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 5px 14px;
+    border-radius: 100px;
+    border: 1px solid;
+    letter-spacing: 0.05em;
+  }
+
+  .pill-go { border-color: var(--go); color: var(--go); background: rgba(0,173,216,0.07); }
+  .pill-ts { border-color: var(--ts); color: var(--ts); background: rgba(247,223,30,0.07); }
+  .pill-gh { border-color: var(--accent); color: var(--accent); background: rgba(79,156,249,0.07); }
+  .pill-docker { border-color: var(--green); color: var(--green); background: rgba(61,220,151,0.07); }
+
+  /* ── NAV TABS ── */
+  .nav-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,14,23,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav {
+    display: flex;
+    gap: 0;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 40px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .nav::-webkit-scrollbar { display: none; }
+
+  .nav-tab {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 16px 20px;
+    color: var(--muted);
+    cursor: pointer;
+    border: none;
+    background: none;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── MAIN CONTENT ── */
+  .content {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 60px 40px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* ── SECTION HEADER ── */
+  .section-header {
+    margin-bottom: 48px;
+  }
+
+  .section-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .section-title {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .section-desc {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 12px;
+    max-width: 600px;
+    line-height: 1.8;
+  }
+
+  /* ── CONCEPT CARDS ── */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+    margin-bottom: 50px;
+  }
+
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 28px;
+    transition: border-color 0.2s, transform 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .card.go::before { background: var(--go); }
+  .card.ts::before { background: var(--ts); }
+  .card.gh::before { background: var(--accent); }
+  .card.docker::before { background: var(--green); }
+  .card.alert::before { background: var(--orange); }
+
+  .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+  .card-icon {
+    font-size: 22px;
+    margin-bottom: 14px;
+  }
+
+  .card-title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+  }
+
+  .card-text {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+
+  /* ── CODE BLOCKS ── */
+  .code-block {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin: 28px 0;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    gap: 10px;
+  }
+
+  .code-dots { display: flex; gap: 6px; }
+  .code-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+  }
+  .dot-r { background: var(--red); }
+  .dot-y { background: var(--ts); }
+  .dot-g { background: var(--green); }
+
+  .code-fname {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    flex: 1;
+    text-align: center;
+  }
+
+  .copy-btn {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 4px 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .code-body {
+    padding: 24px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  pre {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.9;
+    color: var(--text);
+    white-space: pre;
+  }
+
+  /* syntax colors */
+  .kw { color: #c792ea; }
+  .str { color: var(--green); }
+  .cm { color: #546e7a; font-style: italic; }
+  .fn { color: var(--accent); }
+  .num { color: var(--orange); }
+  .k2 { color: var(--go); }
+  .k3 { color: var(--ts); }
+  .tag { color: var(--red); }
+  .attr { color: var(--orange); }
+  .val { color: var(--green); }
+
+  /* ── PIPELINE DIAGRAM ── */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 30px 0;
+    margin: 30px 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .pipe-step {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 22px;
+    min-width: 130px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .pipe-step .p-icon { font-size: 20px; margin-bottom: 8px; }
+  .pipe-step .p-name {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+  .pipe-step .p-sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .pipe-arrow {
+    font-size: 16px;
+    color: var(--border);
+    padding: 0 8px;
+    flex-shrink: 0;
+  }
+
+  /* ── CHECKLIST ── */
+  .checklist {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 24px 0;
+  }
+
+  .checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  .checklist li::before {
+    content: '▸';
+    color: var(--green);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .checklist li span { color: var(--text); }
+
+  /* ── CALLOUT ── */
+  .callout {
+    border-left: 3px solid var(--orange);
+    background: rgba(255,159,67,0.06);
+    padding: 18px 22px;
+    border-radius: 0 8px 8px 0;
+    margin: 24px 0;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+
+  .callout strong { color: var(--orange); }
+
+  .callout-tip {
+    border-left-color: var(--go);
+    background: rgba(0,173,216,0.06);
+  }
+
+  .callout-tip strong { color: var(--go); }
+
+  /* ── TABS WITHIN SECTION ── */
+  .inner-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 28px; }
+
+  .inner-tab {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 10px 18px;
+    cursor: pointer;
+    color: var(--muted);
+    border: none;
+    background: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.15s;
+  }
+
+  .inner-tab:hover { color: var(--text); }
+  .inner-tab.active { color: var(--text); border-bottom-color: var(--accent); }
+
+  .inner-panel { display: none; }
+  .inner-panel.active { display: block; }
+
+  /* ── COMPARISON TABLE ── */
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    margin: 24px 0;
+  }
+
+  .compare-table th {
+    text-align: left;
+    padding: 12px 16px;
+    background: var(--surface);
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .compare-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    vertical-align: top;
+    line-height: 1.7;
+  }
+
+  .compare-table tr:hover td { background: var(--bg2); }
+
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+
+  .badge-go { background: rgba(0,173,216,0.15); color: var(--go); }
+  .badge-ts { background: rgba(247,223,30,0.15); color: var(--ts); }
+  .badge-both { background: rgba(79,156,249,0.15); color: var(--accent); }
+
+  /* ── PROGRESS INDICATOR ── */
+  .module-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 28px 0;
+  }
+
+  .module-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .module-item:hover { border-color: var(--accent); }
+
+  .module-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 28px;
+  }
+
+  .module-info { flex: 1; }
+
+  .module-name {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+
+  .module-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .module-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 10px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    border-top: 1px solid var(--border);
+    padding: 40px;
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .footer-brand {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 20px;
+  }
+
+  .footer-links a {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.15s;
+  }
+
+  .footer-links a:hover { color: var(--accent); }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section.active { animation: fadeUp 0.3s ease forwards; }
+
+  @media (max-width: 640px) {
+    .hero { padding: 50px 20px 40px; }
+    .nav { padding: 0 20px; }
+    .content { padding: 40px 20px; }
+    .footer { padding: 30px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-label">Production Engineering Course</div>
+  <h1>
+    CI/CD Deployments<br>
+    for <span class="go-word">Go</span> &amp;
+    <span class="ts-word">JS/TS</span>
+  </h1>
+  <p class="hero-sub">
+    Learn to build battle-tested deployment pipelines using GitHub Actions.<br>
+    From first commit to zero-downtime production rollouts.
+  </p>
+  <div class="pill-row">
+    <span class="pill pill-go">Golang</span>
+    <span class="pill pill-ts">TypeScript</span>
+    <span class="pill pill-ts">JavaScript</span>
+    <span class="pill pill-gh">GitHub Actions</span>
+    <span class="pill pill-docker">Docker</span>
+    <span class="pill pill-docker">Kubernetes</span>
+    <span class="pill pill-gh">GHCR</span>
+  </div>
+</div>
+
+<!-- NAV -->
+<div class="nav-wrap">
+  <div class="nav">
+    <button class="nav-tab active" onclick="switchTab('overview')">Overview</button>
+    <button class="nav-tab" onclick="switchTab('golang')">Go Pipelines</button>
+    <button class="nav-tab" onclick="switchTab('jsts')">JS/TS Pipelines</button>
+    <button class="nav-tab" onclick="switchTab('docker')">Docker &amp; Registry</button>
+    <button class="nav-tab" onclick="switchTab('secrets')">Secrets &amp; Env</button>
+    <button class="nav-tab" onclick="switchTab('deploy')">Deployment Strategies</button>
+    <button class="nav-tab" onclick="switchTab('advanced')">Advanced Patterns</button>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- ── OVERVIEW ── -->
+  <div id="overview" class="section active">
+    <div class="section-header">
+      <div class="section-tag">Module 01</div>
+      <h2 class="section-title">The Production CI/CD Mindset</h2>
+      <p class="section-desc">Understand the full pipeline lifecycle before writing a single YAML line.</p>
+    </div>
+
+    <div class="pipeline">
+      <div class="pipe-step">
+        <div class="p-icon">📝</div>
+        <div class="p-name">Code Push</div>
+        <div class="p-sub">git push origin</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="p-icon">🔍</div>
+        <div class="p-name">Lint &amp; Test</div>
+        <div class="p-sub">unit + integration</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="p-icon">🏗️</div>
+        <div class="p-name">Build</div>
+        <div class="p-sub">binary / bundle</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="p-icon">🐳</div>
+        <div class="p-name">Dockerize</div>
+        <div class="p-sub">multi-stage image</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="p-icon">🚀</div>
+        <div class="p-name">Deploy</div>
+        <div class="p-sub">staging → prod</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="p-icon">📊</div>
+        <div class="p-name">Observe</div>
+        <div class="p-sub">metrics &amp; alerts</div>
+      </div>
+    </div>
+
+    <div class="card-grid">
+      <div class="card gh">
+        <div class="card-icon">⚙️</div>
+        <div class="card-title">GitHub Actions Primitives</div>
+        <div class="card-text">Workflows, jobs, steps, runners, and triggers. Understanding the execution model: parallel jobs, dependencies via <code>needs:</code>, matrix builds, and reusable workflows.</div>
+      </div>
+      <div class="card go">
+        <div class="card-icon">🐹</div>
+        <div class="card-title">Go Build Characteristics</div>
+        <div class="card-text">Static binaries, cross-compilation with GOOS/GOARCH, build caching with go module cache, race detector, coverage reports, and goreleaser.</div>
+      </div>
+      <div class="card ts">
+        <div class="card-icon">📦</div>
+        <div class="card-title">JS/TS Build Characteristics</div>
+        <div class="card-text">npm/pnpm/yarn workspaces, turbo repo, tsc, bundlers (esbuild, vite, webpack). Node version matrix, cache strategies, and monorepo-aware CI.</div>
+      </div>
+      <div class="card docker">
+        <div class="card-icon">🏷️</div>
+        <div class="card-title">Image Tagging Strategy</div>
+        <div class="card-text">SHA-based tags for traceability, semver for releases, <code>latest</code> only on main branch. GHCR vs DockerHub — authentication, retention policies, vulnerability scanning.</div>
+      </div>
+      <div class="card alert">
+        <div class="card-icon">🛡️</div>
+        <div class="card-title">Security From Day One</div>
+        <div class="card-text">Branch protection rules, required status checks, signed commits, OIDC for cloud auth (no long-lived secrets), secret scanning, Dependabot auto-PRs.</div>
+      </div>
+      <div class="card gh">
+        <div class="card-icon">⚡</div>
+        <div class="card-title">Speed &amp; Cost Optimization</div>
+        <div class="card-text">Aggressive caching of go mod cache, node_modules, Docker layers. Concurrency groups to cancel stale runs. Self-hosted runners for heavy workloads.</div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>⚠ Production Rule #1:</strong> A CI/CD pipeline is not done when it works once. It's done when it handles failures gracefully, notifies the right people, and never deploys broken code to production — automatically.
+    </div>
+
+    <h3 style="font-size:1rem; margin-bottom: 16px; margin-top: 36px;">Course Modules</h3>
+    <div class="module-list">
+      <div class="module-item" onclick="switchTab('golang')">
+        <div class="module-num">02</div>
+        <div class="module-info">
+          <div class="module-name">Go CI Pipeline — Test, Build, Release</div>
+          <div class="module-meta">golangci-lint · go test -race · goreleaser · multi-arch builds</div>
+        </div>
+        <span class="module-tag">Go</span>
+      </div>
+      <div class="module-item" onclick="switchTab('jsts')">
+        <div class="module-num">03</div>
+        <div class="module-info">
+          <div class="module-name">JS/TS CI Pipeline — Lint, Type-Check, Test, Build</div>
+          <div class="module-meta">ESLint · TypeScript strict · Vitest · Turborepo cache</div>
+        </div>
+        <span class="module-tag">JS/TS</span>
+      </div>
+      <div class="module-item" onclick="switchTab('docker')">
+        <div class="module-num">04</div>
+        <div class="module-info">
+          <div class="module-name">Docker — Multi-Stage Builds &amp; Registry Push</div>
+          <div class="module-meta">GHCR · docker/build-push-action · BuildKit cache mounts</div>
+        </div>
+        <span class="module-tag">Docker</span>
+      </div>
+      <div class="module-item" onclick="switchTab('secrets')">
+        <div class="module-num">05</div>
+        <div class="module-info">
+          <div class="module-name">Secrets, Environments &amp; OIDC</div>
+          <div class="module-meta">GitHub Environments · OIDC federation · vault integration</div>
+        </div>
+        <span class="module-tag">Security</span>
+      </div>
+      <div class="module-item" onclick="switchTab('deploy')">
+        <div class="module-num">06</div>
+        <div class="module-info">
+          <div class="module-name">Deployment Strategies — Blue/Green, Canary, Rolling</div>
+          <div class="module-meta">Kubernetes · ArgoCD · manual approval gates</div>
+        </div>
+        <span class="module-tag">Deploy</span>
+      </div>
+      <div class="module-item" onclick="switchTab('advanced')">
+        <div class="module-num">07</div>
+        <div class="module-info">
+          <div class="module-name">Advanced Patterns — Matrix, Reusable Workflows, Monorepos</div>
+          <div class="module-meta">Composite actions · workflow_call · change detection</div>
+        </div>
+        <span class="module-tag">Advanced</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── GO PIPELINES ── -->
+  <div id="golang" class="section">
+    <div class="section-header">
+      <div class="section-tag">Module 02</div>
+      <h2 class="section-title" style="color: var(--go)">Go CI/CD Pipeline</h2>
+      <p class="section-desc">A complete, production-grade pipeline for Go services: linting, testing with race detection, coverage, and multi-arch binary builds.</p>
+    </div>
+
+    <div class="inner-tabs">
+      <button class="inner-tab active" onclick="switchInner('go', 'ci')">CI Workflow</button>
+      <button class="inner-tab" onclick="switchInner('go', 'release')">Release Workflow</button>
+      <button class="inner-tab" onclick="switchInner('go', 'goreleaser')">goreleaser.yml</button>
+    </div>
+
+    <div id="go-ci" class="inner-panel active">
+      <div class="callout callout-tip">
+        <strong>💡 Key Concepts:</strong> We use <code>actions/cache</code> for the Go module cache, <code>golangci-lint-action</code> for fast parallel linting, and run tests with <code>-race -coverprofile</code> on every PR.
+      </div>
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+          <span class="code-fname">.github/workflows/ci.yml</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <div class="code-body"><pre><span class="k2">name</span>: <span class="str">CI</span>
+
+<span class="k2">on</span>:
+  <span class="k2">pull_request</span>:
+    <span class="k2">branches</span>: [<span class="str">main</span>, <span class="str">develop</span>]
+  <span class="k2">push</span>:
+    <span class="k2">branches</span>: [<span class="str">main</span>]
+
+<span class="cm"># Cancel in-progress runs for the same PR</span>
+<span class="k2">concurrency</span>:
+  <span class="k2">group</span>: <span class="str">${{ github.workflow }}-${{ github.ref }}</span>
+  <span class="k2">cancel-in-progress</span>: <span class="kw">true</span>
+
+<span class="k2">jobs</span>:
+  <span class="k2">lint</span>:
+    <span class="k2">runs-on</span>: <span class="str">ubuntu-latest</span>
+    <span class="k2">steps</span>:
+      - <span class="k2">uses</span>: <span class="str">actions/checkout@v4</span>
+
+      - <span class="k2">uses</span>: <span class="str">actions/setup-go@v5</span>
+        <span class="k2">with</span>:
+          <span class="k2">go-version-file</span>: <span class="str">go.mod</span>  <span class="cm"># pin from go.mod</span>
+          <span class="k2">cache</span>: <span class="kw">true</span>
+
+      - <span class="k2">name</span>: <span class="str">golangci-lint</span>
+        <span class="k2">uses</span>: <span class="str">golangci/golangci-lint-action@v6</span>
+        <span class="k2">with</span>:
+          <span class="k2">version</span>: <span class="str">v1.59</span>
+          <span class="k2">args</span>: <span class="str">--timeout=5m</span>
+
+  <span class="k2">test</span>:
+    <span class="k2">runs-on</span>: <span class="str">ubuntu-latest</span>
+    <span class="k2">strategy</span>:
+      <span class="k2">matrix</span>:
+        <span class="k2">go</span>: [<span class="str">"1.21"</span>, <span class="str">"1.22"</span>]  <span class="cm"># test multiple Go versions</span>
+    <span class="k2">steps</span>:
+      - <span class="k2">uses</span>: <span class="str">actions/checkout@v4</span>
+
+      - <span class="k2">uses</span>: <span class="str">actions/setup-go@v5</span>
+        <span class="k2">with</span>:
+          <span class="k2">go-version</span>: <span class="str">${{ matrix.go }}</span>
+          <span class="k2">cache</span>: <span class="kw">true</span>
+
+      - <span class="k2">name</span>: <span class="str">Run tests with race detector</span>
+        <span class="k2">run</span>: |
+          go test \
+            -race \
+            -coverprofile=coverage.out \
+            -covermode=atomic \
+            ./...
+
+      - <span class="k2">name</span>: <span class="str">Check coverage threshold</span>
+        <span class="k2">run</span>: |
+          COVERAGE=$(go tool cover -func=coverage.out | \
+            grep total | awk '{print $3}' | tr -d '%')
+          echo "Coverage: $COVERAGE%"
+          <span class="cm"># Fail if below 80%</span>
+          awk "BEGIN{exit ($COVERAGE < 80)}"
+
+      - <span class="k2">name</span>: <span class="str">Upload coverage to Codecov</span>
+        <span class="k2">uses</span>: <span class="str">codecov/codecov-action@v4</span>
+        <span class="k2">with</span>:
+          <span class="k2">files</span>: <span class="str">./coverage.out</span>
+          <span class="k2">token</span>: <span class="str">${{ secrets.CODECOV_TOKEN }}</span>
+
+  <span class="k2">build</span>:
+    <span class="k2">needs</span>: [<span class="str">lint</span>, <span class="str">test</span>]
+    <span class="k2">runs-on</span>: <span class="str">ubuntu-latest</span>
+    <span class="k2">steps</span>:
+      - <span class="k2">uses</span>: <span class="str">actions/checkout@v4</span>
+
+      - <span class="k2">uses</span>: <span class="str">actions/setup-go@v5</span>
+        <span class="k2">with</span>:
+          <span class="k2">go-version-file</span>: <span class="str">go.mod</span>
+          <span class="k2">cache</span>: <span class="kw">true</span>
+
+      - <span class="k2">name</span>: <span class="str">Build for linux/amd64</span>
+        <span class="k2">run</span>: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+          go build \
+            -ldflags="-s -w \
+              -X main.version=${{ github.sha }} \
+              -X main.buildTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            -o dist/app-linux-amd64 \
+            ./cmd/app
+
+      - <span class="k2">name</span>: <span class="str">Upload artifact</span>
+        <span class="k2">uses</span>: <span class="str">actions/upload-artifact@v4</span>
+        <span class="k2">with</span>:
+          <span class="k2">name</span>: <span class="str">binaries</span>
+          <span class="k2">path</span>: <span class="str">dist/</span>
+          <span class="k2">retention-days</span>: <span class="num">7</span></pre></div>
+      </div>
+    </div>
+
+    <div id="go-release" class="inner-panel">
+      <div class="callout callout-tip">
+        <strong>💡 Key Concepts:</strong> Release workflow triggers on semver tags (<code>v*.*.*</code>), uses GoReleaser to build multi-platform binaries, creates a GitHub Release with changelog, and pushes Docker images.
+      </div>
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+          <span class="code-fname">.github/workflows/release.yml</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <div class="code-body"><pre><span class="k2">name</span>: <span class="str">Release</span>
+
+<span class="k2">on</span>:
+  <span class="k2">push</span>:
+    <span class="k2">tags</span>:
+      - <span class="str">'v[0-9]+.[0-9]+.[0-9]+'</span>
+
+<span class="k2">permissions</span>:
+  <span class="k2">contents</span>: <span class="str">write</span>   <span class="cm"># create GitHub Release</span>
+  <span class="k2">packages</span>: <span class="str">write</span>   <span class="cm"># push to GHCR</span>
+  <span class="k2">id-token</span>: <span class="str">write</span>   <span class="cm"># OIDC for signing</span>
+
+<span class="k2">jobs</span>:
+  <span class="k2">goreleaser</span>:
+    <span class="k2">runs-on</span>: <span class="str">ubuntu-latest</span>
+    <span class="k2">steps</span>:
+      - <span class="k2">uses</span>: <span class="str">actions/checkout@v4</span>
+        <span class="k2">with</span>:
+          <span class="k2">fetch-depth</span>: <span class="num">0</span>  <span class="cm"># full history for changelog</span>
+
+      - <span class="k2">uses</span>: <span class="str">actions/setup-go@v5</span>
+        <span class="k2">with</span>:
+          <span class="k2">go-version-file</span>: <span class="str">go.mod</span>
+          <span class="k2">cache</span>: <span class="kw">true</span>
+
+      - <span class="k2">name</span>: <span class="str">Log in to GHCR</span>
+        <span class="k2">uses</span>: <span class="str">docker/login-action@v3</span>
+        <span class="k2">with</span>:
+          <span class="k2">registry</span>: <span class="str">ghcr.io</span>
+          <span class="k2">username</span>: <span class="str">${{ github.actor }}</span>
+          <span class="k2">password</span>: <span class="str">${{ secrets.GITHUB_TOKEN }}</span>
+
+      - <span class="k2">name</span>: <span class="str">Install Cosign (for image signing)</span>
+        <span class="k2">uses</span>: <span class="str">sigstore/cosign-installer@v3</span>
+
+      - <span class="k2">name</span>: <span class="str">Run GoReleaser</span>
+        <span class="k2">uses</span>: <span class="str">goreleaser/goreleaser-action@v6</span>
+        <span class="k2">with</span>:
+          <span class="k2">distribution</span>: <span class="str">goreleaser</span>
+          <span class="k2">version</span>: <span class="str">'~> 2'</span>
+          <span class="k2">args</span>: <span class="str">release --clean</span>
+        <span class="k2">env</span>:
+          <span class="k2">GITHUB_TOKEN</span>: <span class="str">${{ secrets.GITHUB_TOKEN }}</span></pre></div>
+      </div>
+    </div>
+
+    <div id="go-goreleaser" class="inner-panel">
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+          <span class="code-fname">.goreleaser.yml</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <div class="code-body"><pre><span class="k2">version</span>: <span class="num">2</span>
+
+<span class="k2">builds</span>:
+  - <span class="k2">id</span>: <span class="str">app</span>
+    <span class="k2">main</span>: <span class="str">./cmd/app</span>
+    <span class="k2">binary</span>: <span class="str">app</span>
+    <span class="k2">env</span>:
+      - <span class="str">CGO_ENABLED=0</span>
+    <span class="k2">goos</span>: [<span class="str">linux</span>, <span class="str">darwin</span>, <span class="str">windows</span>]
+    <span class="k2">goarch</span>: [<span class="str">amd64</span>, <span class="str">arm64</span>]
+    <span class="k2">ldflags</span>:
+      - <span class="str">-s -w</span>
+      - <span class="str">-X main.version={{.Version}}</span>
+      - <span class="str">-X main.commit={{.Commit}}</span>
+      - <span class="str">-X main.date={{.Date}}</span>
+
+<span class="k2">dockers</span>:
+  - <span class="k2">image_templates</span>:
+      - <span class="str">ghcr.io/{{ .Env.GITHUB_REPOSITORY_OWNER }}/app:{{ .Tag }}-amd64</span>
+    <span class="k2">goarch</span>: <span class="str">amd64</span>
+    <span class="k2">dockerfile</span>: <span class="str">Dockerfile</span>
+    <span class="k2">use</span>: <span class="str">buildx</span>
+    <span class="k2">build_flag_templates</span>:
+      - <span class="str">--platform=linux/amd64</span>
+      - <span class="str">--label=org.opencontainers.image.version={{.Version}}</span>
+      - <span class="str">--label=org.opencontainers.image.revision={{.FullCommit}}</span>
+
+<span class="k2">docker_manifests</span>:
+  - <span class="k2">name_template</span>: <span class="str">ghcr.io/{{ .Env.GITHUB_REPOSITORY_OWNER }}/app:{{ .Tag }}</span>
+    <span class="k2">image_templates</span>:
+      - <span class="str">ghcr.io/{{ .Env.GITHUB_REPOSITORY_OWNER }}/app:{{ .Tag }}-amd64</span>
+      - <span class="str">ghcr.io/{{ .Env.GITHUB_REPOSITORY_OWNER }}/app:{{ .Tag }}-arm64</span>
+
+<span class="k2">archives</span>:
+  - <span class="k2">format</span>: <span class="str">tar.gz</span>
+    <span class="k2">format_overrides</span>:
+      - <span class="k2">goos</span>: <span class="str">windows</span>
+        <span class="k2">format</span>: <span class="str">zip</span>
+
+<span class="k2">checksum</span>:
+  <span class="k2">name_template</span>: <span class="str">checksums.txt</span>
+
+<span class="k2">signs</span>:
+  - <span class="k2">artifacts</span>: <span class="str">checksum</span>
+    <span class="k2">cmd</span>: <span class="str">cosign</span>
+    <span class="k2">args</span>:
+      - <span class="str">sign-blob</span>
+      - <span class="str">--output-signature=${signature}</span>
+      - <span class="str">${artifact}</span>
+      - <span class="str">--yes</span>
+
+<span class="k2">changelog</span>:
+  <span class="k2">sort</span>: <span class="str">asc</span>
+  <span class="k2">filters</span>:
+    <span class="k2">exclude</span>:
+      - <span class="str">'^docs:'</span>
+      - <span class="str">'^test:'</span>
+      - <span class="str">'^chore:'</span></pre></div>
+      </div>
+    </div>
+
+    <ul class="checklist">
+      <li><span>Always pin <code>go-version-file: go.mod</code> — never hardcode Go version in workflow YAML</span></li>
+      <li><span>Use <code>-race</code> flag in tests; data races in production are silent killers</span></li>
+      <li><span>Set <code>CGO_ENABLED=0</code> for Docker-targeted builds to get truly static binaries</span></li>
+      <li><span>Inject version info at build time with <code>-ldflags -X</code> — always know what's deployed</span></li>
+      <li><span>Use <code>concurrency.cancel-in-progress</code> to avoid queueing stale CI runs on rapid pushes</span></li>
+    </ul>
+  </div>
+
+  <!-- ── JS/TS PIPELINES ── -->
+  <div id="jsts" class="section">
+    <div class="section-header">
+      <div class="section-tag">Module 03</div>
+      <h2 class="section-title" style="color: var(--ts)">JS/TS CI/CD Pipeline</h2>
+      <p class="section-desc">Complete pipeline for Node.js services and frontend apps: type checking, linting, testing, building, and publishing.</p>
+    </div>
+
+    <div class="inner-tabs">
+      <button class="inner-tab active" onclick="switchInner('ts', 'ci')">CI Workflow</button>
+      <button class="inner-tab" onclick="switchInner('ts', 'npm')">npm publish</button>
+      <button class="inner-tab" onclick="switchInner('ts', 'turbo')">Turborepo</button>
+    </div>
+
+    <div id="ts-ci" class="inner-panel active">
+      <div class="callout callout-tip">
+        <strong>💡 Key Concepts:</strong> Cache <code>~/.npm</code> with a key including <code>package-lock.json</code> hash. Run <code>tsc --noEmit</code> as a separate type-check step. Use <code>--ci</code> flag with npm to fail on lockfile mismatch.
+      </div>
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+          <span class="code-fname">.github/workflows/ci.yml</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <div class="code-body"><pre><span class="k2">name</span>: <span class="str">CI</span>
+
+<span class="k2">on</span>:
+  <span class="k2">pull_request</span>:
+  <span class="k2">push</span>:
+    <span class="k2">branches</span>: [<span class="str">main</span>]
+
+<span class="k2">concurrency</span>:
+  <span class="k2">group</span>: <span class="str">ci-${{ github.ref }}</span>
+  <span class="k2">cancel-in-progress</span>: <span class="kw">true</span>
+
+<span class="k2">jobs</span>:
+  <span class="k2">quality</span>:
+    <span class="k2">runs-on</span>: <span class="str">ubuntu-latest</span>
+    <span class="k2">strategy</span>:
+      <span class="k2">matrix</span>:
+        <span class="k2">node-version</span>: [<span class="str">"20.x"</span>, <span class="str">"22.x"</span>]
+    <span class="k2">steps</span>:
+      - <span class="k2">uses</span>: <span class="str">actions/checkout@v4</span>
+
+      - <span class="k2">name</span>: <span class="str">Setup Node ${{ matrix.node-version }}</span>
+        <span class="k2">uses</span>: <span class="str">actions/setup-node@v4</span>
+        <span class="k2">with</span>:
+          <span class="k2">node-version</span>: <span class="str">${{ matrix.node-version }}</span>
+          <span class="k2">cache</span>: <span class="str">'npm'</span>
+
+      - <span class="k2">name</span>: <span class="str">Install dependencies</span>
+        <span class="k2">run</span>: <span class="str">npm ci</span>  <span class="cm"># --ci ensures lockfile is respected</span>
+
+      - <span class="k2">name</span>: <span class="str">TypeScript type check</span>
+        <span class="k2">run</span>: <span class="str">npx tsc --noEmit</span>
+
+      - <span class="k2">name</span>: <span class="str">ESLint</span>
+        <span class="k2">run</span>: <span class="str">npm run lint</span>
+
+      - <span class="k2">name</span>: <span class="str">Run tests with coverage</span>
+        <span class="k2">run</span>: <span class="str">npm run test:ci</span>
+        <span class="cm"># package.json: "test:ci": "vitest run --coverage"</span>
+
+      - <span class="k2">name</span>: <span class="str">Build</span>
+        <span class="k2">run</span>: <span class="str">npm run build</span>
+
+      - <span class="k2">name</span>: <span class="str">Upload build artifacts</span>
+        <span class="k2">if</span>: <span class="str">matrix.node-version == '22.x'</span>
+        <span class="k2">uses</span>: <span class="str">actions/upload-artifact@v4</span>
+        <span class="k2">with</span>:
+          <span class="k2">name</span>: <span class="str">dist</span>
+          <span class="k2">path</span>: <span class="str">dist/</span>
+          <span class="k2">retention-days</span>: <span class="num">7</span>
+
+  <span class="k2">e2e</span>:
+    <span class="k2">needs</span>: <span class="str">quality</span>
+    <span class="k2">runs-on</span>: <span class="str">ubuntu-latest</span>
+    <span class="k2">if</span>: <span class="str">github.event_name == 'pull_request'</span>
+    <span class="k2">steps</span>:
+      - <span class="k2">uses</span>: <span class="str">actions/checkout@v4</span>
+
+      - <span class="k2">uses</span>: <span class="str">actions/setup-node@v4</span>
+        <span class="k2">with</span>:
+          <span class="k2">node-version</span>: <span class="str">'22.x'</span>
+          <span class="k2">cache</span>: <span class="str">'npm'</span>
+
+      - <span class="k2">name</span>: <span class="str">Install Playwright</span>
+        <span class="k2">run</span>: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - <span class="k2">name</span>: <span class="str">Run E2E tests</span>
+        <span class="k2">run</span>: <span class="str">npx playwright test</span>
+
+      - <span class="k2">name</span>: <span class="str">Upload Playwright report</span>
+        <span class="k2">if</span>: <span class="str">failure()</span>
+        <span class="k2">uses</span>: <span class="str">actions/upload-artifact@v4</span>
+        <span class="k2">with</span>:
+          <span class="k2">name</span>: <span class="str">playwright-report</span>
+          <span class="k2">path</span>: <span class="str">playwright-report/</span></pre></div>
+      </div>
+    </div>
+
+    <div id="ts-npm" class="inner-panel">
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+          <span class="code-fname">.github/workflows/publish.yml</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <div class="code-body"><pre><span class="k2">name</span>: <span class="str">Publish Package</span>
+
+<span class="k2">on</span>:
+  <span class="k2">push</span>:
+    <span class="k2">tags</span>:
+      - <span class="str">'v[0-9]+.[0-9]+.[0-9]+'</span>
+
+<span class="k2">jobs</span>:
+  <span class="k2">publish</span>:
+    <span class="k2">runs-on</span>: <span class="str">ubuntu-latest</span>
+    <span class="k2">permissions</span>:
+      <span class="k2">contents</span>: <span class="str">read</span>
+      <span class="k2">id-token</span>: <span class="str">write</span>  <span class="cm"># for npm provenance</span>
+    <span class="k2">steps</span>:
+      - <span class="k2">uses</span>: <span class="str">actions/checkout@v4</span>
+
+      - <span class="k2">uses</span>: <span class="str">actions/setup-node@v4</span>
+        <span class="k2">with</span>:
+          <span class="k2">node-version</span>: <span class="str">'22.x'</span>
+          <span class="k2">registry-url</span>: <span class="str">'https://registry.npmjs.org'</span>
+
+      - <span class="k2">run</span>: <span class="str">npm ci</span>
+      - <span class="k2">run</span>: <span class="str">npm run build</span>
+      - <span class="k2">run</span>: <span class="str">npm test</span>
+
+      - <span class="k2">name</span>: <span class="str">Publish with provenance</span>
+        <span class="k2">run</span>: <span class="str">npm publish --provenance --access public</span>
+        <span class="k2">env</span>:
+          <span class="k2">NODE_AUTH_TOKEN</span>: <span class="str">${{ secrets.NPM_TOKEN }}</span></pre></div>
+      </div>
+    </div>
+
+    <div id="ts-turbo" class="inner-panel">
+      <div class="callout callout-tip">
+        <strong>💡 Turborepo:</strong> For monorepos, Turborepo provides remote caching that dramatically speeds up CI by skipping tasks where inputs haven't changed.
+      </div>
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+          <span class="code-fname">.github/workflows/ci-monorepo.yml</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <div class="code-body"><pre><span class="k2">name</span>: <span class="str">CI (Monorepo)</span>
+
+<span class="k2">on</span>: [<span class="str">push</span>, <span class="str">pull_request</span>]
+
+<span class="k2">jobs</span>:
+  <span class="k2">ci</span>:
+    <span class="k2">runs-on</span>: <span class="str">ubuntu-latest</span>
+    <span class="k2">steps</span>:
+      - <span class="k2">uses</span>: <span class="str">actions/checkout@v4</span>
+
+      - <span class="k2">uses</span>: <span class="str">actions/setup-node@v4</span>
+        <span class="k2">with</span>:
+          <span class="k2">node-version</span>: <span class="str">'22.x'</span>
+          <span class="k2">cache</span>: <span class="str">'npm'</span>
+
+      - <span class="k2">run</span>: <span class="str">npm ci</span>
+
+      - <span class="k2">name</span>: <span class="str">Run Turbo tasks</span>
+        <span class="k2">run</span>: <span class="str">npx turbo run lint typecheck test build</span>
+        <span class="k2">env</span>:
+          <span class="cm"># Remote caching via Vercel</span>
+          <span class="k2">TURBO_TOKEN</span>: <span class="str">${{ secrets.TURBO_TOKEN }}</span>
+          <span class="k2">TURBO_TEAM</span>: <span class="str">${{ vars.TURBO_TEAM }}</span>
+
+      - <span class="k2">name</span>: <span class="str">Only deploy changed apps</span>
+        <span class="k2">run</span>: |
+          <span class="cm"># turbo prune identifies changed packages</span>
+          CHANGED=$(npx turbo run build \
+            --filter='...[origin/main]' \
+            --dry=json | jq -r '.packages[]')
+          echo "Changed packages: $CHANGED"</pre></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── DOCKER ── -->
+  <div id="docker" class="section">
+    <div class="section-header">
+      <div class="section-tag">Module 04</div>
+      <h2 class="section-title" style="color: var(--green)">Docker &amp; Container Registry</h2>
+      <p class="section-desc">Multi-stage Dockerfiles, BuildKit cache mounts, and pushing to GHCR with proper labeling and multi-platform support.</p>
+    </div>
+
+    <div class="inner-tabs">
+      <button class="inner-tab active" onclick="switchInner('docker', 'go')">Go Dockerfile</button>
+      <button class="inner-tab" onclick="switchInner('docker', 'node')">Node Dockerfile</button>
+      <button class="inner-tab" onclick="switchInner('docker', 'action')">Build &amp; Push Action</button>
+    </div>
+
+    <div id="docker-go" class="inner-panel active">
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+          <span class="code-fname">Dockerfile (Go — multi-stage)</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <div class="code-body"><pre><span class="cm"># ── STAGE 1: Build ──────────────────────────────────</span>
+<span class="kw">FROM</span> <span class="str">golang:1.22-alpine AS builder</span>
+
+<span class="kw">WORKDIR</span> /app
+
+<span class="cm"># Copy dependency files first for better layer caching</span>
+<span class="kw">COPY</span> go.mod go.sum ./
+
+<span class="cm"># Cache dependencies as a separate layer</span>
+<span class="kw">RUN</span> --mount=type=cache,target=/go/pkg/mod \
+    go mod download
+
+<span class="kw">COPY</span> . .
+
+<span class="kw">RUN</span> --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=linux go build \
+      -ldflags="-s -w" \
+      -o /bin/app \
+      ./cmd/app
+
+<span class="cm"># ── STAGE 2: Security scan ─────────────────────────</span>
+<span class="kw">FROM</span> <span class="str">aquasec/trivy:latest AS scanner</span>
+<span class="kw">COPY</span> --from=builder /bin/app /bin/app
+<span class="cm"># In CI: trivy image --exit-code 1 --severity HIGH,CRITICAL .</span>
+
+<span class="cm"># ── STAGE 3: Final minimal image ───────────────────</span>
+<span class="kw">FROM</span> <span class="str">gcr.io/distroless/static-debian12:nonroot</span>
+
+<span class="kw">LABEL</span> org.opencontainers.image.source=<span class="str">"https://github.com/org/repo"</span>
+<span class="kw">LABEL</span> org.opencontainers.image.licenses=<span class="str">"MIT"</span>
+
+<span class="cm"># Copy binary from builder — nothing else</span>
+<span class="kw">COPY</span> --from=builder /bin/app /app
+
+<span class="cm"># Run as non-root user (uid 65532 = nonroot in distroless)</span>
+<span class="kw">USER</span> nonroot:nonroot
+
+<span class="kw">EXPOSE</span> 8080
+<span class="kw">ENTRYPOINT</span> [<span class="str">"/app"</span>]</pre></div>
+      </div>
+      <div class="callout">
+        <strong>⚠ Why distroless?</strong> No shell, no package manager, no unnecessary binaries. Attack surface is near zero. Go static binaries run perfectly in distroless — this is the production standard.
+      </div>
+    </div>
+
+    <div id="docker-node" class="inner-panel">
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+          <span class="code-fname">Dockerfile (Node.js — multi-stage)</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <div class="code-body"><pre><span class="cm"># ── STAGE 1: Install dependencies ──────────────────</span>
+<span class="kw">FROM</span> <span class="str">node:22-alpine AS deps</span>
+<span class="kw">WORKDIR</span> /app
+<span class="kw">COPY</span> package.json package-lock.json ./
+<span class="kw">RUN</span> npm ci --only=production
+
+<span class="cm"># ── STAGE 2: Build ──────────────────────────────────</span>
+<span class="kw">FROM</span> <span class="str">node:22-alpine AS builder</span>
+<span class="kw">WORKDIR</span> /app
+<span class="kw">COPY</span> package.json package-lock.json ./
+<span class="kw">RUN</span> npm ci  <span class="cm"># includes devDeps for build</span>
+<span class="kw">COPY</span> . .
+<span class="kw">RUN</span> npm run build
+
+<span class="cm"># ── STAGE 3: Production runner ─────────────────────</span>
+<span class="kw">FROM</span> <span class="str">node:22-alpine AS runner</span>
+
+<span class="kw">ENV</span> NODE_ENV=production
+
+<span class="cm"># Create non-root user</span>
+<span class="kw">RUN</span> addgroup --system --gid 1001 nodejs && \
+    adduser --system --uid 1001 nodeapp
+
+<span class="kw">WORKDIR</span> /app
+
+<span class="cm"># Copy only what's needed to run</span>
+<span class="kw">COPY</span> --from=deps --chown=nodeapp:nodejs /app/node_modules ./node_modules
+<span class="kw">COPY</span> --from=builder --chown=nodeapp:nodejs /app/dist ./dist
+<span class="kw">COPY</span> --chown=nodeapp:nodejs package.json .
+
+<span class="kw">USER</span> nodeapp
+
+<span class="kw">EXPOSE</span> 3000
+
+<span class="kw">HEALTHCHECK</span> --interval=30s --timeout=5s --retries=3 \
+  <span class="kw">CMD</span> node -e "require('http').get('http://localhost:3000/health')"
+
+<span class="kw">CMD</span> [<span class="str">"node"</span>, <span class="str">"dist/server.js"</span>]</pre></div>
+      </div>
+    </div>
+
+    <div id="docker-action" class="inner-panel">
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+          <span class="code-fname">.github/workflows/docker-publish.yml</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <div class="code-body"><pre><span class="k2">name</span>: <span class="str">Build &amp; Push Docker Image</span>
+
+<span class="k2">on</span>:
+  <span class="k2">push</span>:
+    <span class="k2">branches</span>: [<span class="str">main</span>]
+    <span class="k2">tags</span>: [<span class="str">'v*'</span>]
+
+<span class="k2">env</span>:
+  <span class="k2">REGISTRY</span>: <span class="str">ghcr.io</span>
+  <span class="k2">IMAGE_NAME</span>: <span class="str">${{ github.repository }}</span>
+
+<span class="k2">jobs</span>:
+  <span class="k2">build-push</span>:
+    <span class="k2">runs-on</span>: <span class="str">ubuntu-latest</span>
+    <span class="k2">permissions</span>:
+      <span class="k2">contents</span>: <span class="str">read</span>
+      <span class="k2">packages</span>: <span class="str">write</span>
+      <span class="k2">security-events</span>: <span class="str">write</span>
+
+    <span class="k2">steps</span>:
+      - <span class="k2">uses</span>: <span class="str">actions/checkout@v4</span>
+
+      - <span class="k2">name</span>: <span class="str">Set up QEMU (multi-arch emulation)</span>
+        <span class="k2">uses</span>: <span class="str">docker/setup-qemu-action@v3</span>
+
+      - <span class="k2">name</span>: <span class="str">Set up Docker Buildx</span>
+        <span class="k2">uses</span>: <span class="str">docker/setup-buildx-action@v3</span>
+
+      - <span class="k2">name</span>: <span class="str">Login to GHCR</span>
+        <span class="k2">uses</span>: <span class="str">docker/login-action@v3</span>
+        <span class="k2">with</span>:
+          <span class="k2">registry</span>: <span class="str">${{ env.REGISTRY }}</span>
+          <span class="k2">username</span>: <span class="str">${{ github.actor }}</span>
+          <span class="k2">password</span>: <span class="str">${{ secrets.GITHUB_TOKEN }}</span>
+
+      - <span class="k2">name</span>: <span class="str">Extract Docker metadata (tags + labels)</span>
+        <span class="k2">id</span>: <span class="str">meta</span>
+        <span class="k2">uses</span>: <span class="str">docker/metadata-action@v5</span>
+        <span class="k2">with</span>:
+          <span class="k2">images</span>: <span class="str">${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}</span>
+          <span class="k2">tags</span>: |
+            type=sha,prefix=sha-          <span class="cm"># sha-abc1234</span>
+            type=semver,pattern={{version}} <span class="cm"># 1.2.3</span>
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - <span class="k2">name</span>: <span class="str">Build and push multi-platform image</span>
+        <span class="k2">uses</span>: <span class="str">docker/build-push-action@v6</span>
+        <span class="k2">with</span>:
+          <span class="k2">context</span>: <span class="str">.</span>
+          <span class="k2">platforms</span>: <span class="str">linux/amd64,linux/arm64</span>
+          <span class="k2">push</span>: <span class="kw">true</span>
+          <span class="k2">tags</span>: <span class="str">${{ steps.meta.outputs.tags }}</span>
+          <span class="k2">labels</span>: <span class="str">${{ steps.meta.outputs.labels }}</span>
+          <span class="k2">cache-from</span>: <span class="str">type=gha</span>
+          <span class="k2">cache-to</span>: <span class="str">type=gha,mode=max</span>
+
+      - <span class="k2">name</span>: <span class="str">Scan image for vulnerabilities</span>
+        <span class="k2">uses</span>: <span class="str">aquasecurity/trivy-action@master</span>
+        <span class="k2">with</span>:
+          <span class="k2">image-ref</span>: <span class="str">${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest</span>
+          <span class="k2">exit-code</span>: <span class="str">'1'</span>
+          <span class="k2">severity</span>: <span class="str">CRITICAL</span>
+          <span class="k2">format</span>: <span class="str">sarif</span>
+          <span class="k2">output</span>: <span class="str">trivy-results.sarif</span>
+
+      - <span class="k2">name</span>: <span class="str">Upload Trivy results to GitHub Security</span>
+        <span class="k2">uses</span>: <span class="str">github/codeql-action/upload-sarif@v3</span>
+        <span class="k2">with</span>:
+          <span class="k2">sarif_file</span>: <span class="str">trivy-results.sarif</span></pre></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SECRETS ── -->
+  <div id="secrets" class="section">
+    <div class="section-header">
+      <div class="section-tag">Module 05</div>
+      <h2 class="section-title">Secrets, Environments &amp; OIDC</h2>
+      <p class="section-desc">Never store long-lived credentials. Use GitHub Environments for deployment gates and OIDC for keyless cloud authentication.</p>
+    </div>
+
+    <div class="card-grid">
+      <div class="card gh">
+        <div class="card-icon">🔐</div>
+        <div class="card-title">Repository Secrets vs Env Secrets</div>
+        <div class="card-text">Repo secrets are available in all workflows. Environment secrets are scoped — only accessible when deploying to that environment. Use environments for <code>staging</code> and <code>production</code> to add required reviewers and deployment rules.</div>
+      </div>
+      <div class="card alert">
+        <div class="card-icon">🪪</div>
+        <div class="card-title">OIDC — No Long-Lived Secrets</div>
+        <div class="card-text">GitHub Actions can generate short-lived OIDC tokens. AWS, GCP, Azure, and Vault all support OIDC federation. The token expires after the job — there is nothing to rotate, no key to leak.</div>
+      </div>
+      <div class="card docker">
+        <div class="card-icon">✅</div>
+        <div class="card-title">Required Reviewers</div>
+        <div class="card-text">Set required reviewers on the <code>production</code> environment. Deployments pause for manual approval. This is your last line of defense before code reaches prod.</div>
+      </div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+        <span class="code-fname">OIDC-based AWS deployment (no access keys needed)</span>
+        <button class="copy-btn" onclick="copyCode(this)">copy</button>
+      </div>
+      <div class="code-body"><pre><span class="k2">jobs</span>:
+  <span class="k2">deploy-staging</span>:
+    <span class="k2">environment</span>: <span class="str">staging</span>  <span class="cm"># scoped secrets + rules</span>
+    <span class="k2">runs-on</span>: <span class="str">ubuntu-latest</span>
+    <span class="k2">permissions</span>:
+      <span class="k2">id-token</span>: <span class="str">write</span>  <span class="cm"># REQUIRED for OIDC</span>
+      <span class="k2">contents</span>: <span class="str">read</span>
+
+    <span class="k2">steps</span>:
+      - <span class="k2">uses</span>: <span class="str">actions/checkout@v4</span>
+
+      - <span class="k2">name</span>: <span class="str">Assume AWS role via OIDC</span>
+        <span class="k2">uses</span>: <span class="str">aws-actions/configure-aws-credentials@v4</span>
+        <span class="k2">with</span>:
+          <span class="k2">role-to-assume</span>: <span class="str">${{ vars.AWS_ROLE_ARN }}</span>
+          <span class="k2">aws-region</span>: <span class="str">us-east-1</span>
+          <span class="cm"># No access-key-id or secret-access-key needed!</span>
+
+      - <span class="k2">name</span>: <span class="str">Deploy</span>
+        <span class="k2">run</span>: |
+          aws ecs update-service \
+            --cluster staging \
+            --service my-app \
+            --force-new-deployment
+
+  <span class="k2">deploy-prod</span>:
+    <span class="k2">needs</span>: <span class="str">deploy-staging</span>
+    <span class="k2">environment</span>: <span class="str">production</span>  <span class="cm"># ← pauses for review</span>
+    <span class="k2">runs-on</span>: <span class="str">ubuntu-latest</span>
+    <span class="k2">permissions</span>:
+      <span class="k2">id-token</span>: <span class="str">write</span>
+      <span class="k2">contents</span>: <span class="str">read</span>
+
+    <span class="k2">steps</span>:
+      - <span class="k2">uses</span>: <span class="str">actions/checkout@v4</span>
+
+      - <span class="k2">name</span>: <span class="str">Assume AWS PROD role via OIDC</span>
+        <span class="k2">uses</span>: <span class="str">aws-actions/configure-aws-credentials@v4</span>
+        <span class="k2">with</span>:
+          <span class="k2">role-to-assume</span>: <span class="str">${{ vars.AWS_PROD_ROLE_ARN }}</span>
+          <span class="k2">aws-region</span>: <span class="str">us-east-1</span>
+
+      - <span class="k2">name</span>: <span class="str">Deploy to production</span>
+        <span class="k2">run</span>: |
+          aws ecs update-service \
+            --cluster production \
+            --service my-app \
+            --force-new-deployment</pre></div>
+    </div>
+
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>Method</th>
+          <th>Rotation Required</th>
+          <th>Scope</th>
+          <th>Recommendation</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>OIDC Token</td>
+          <td style="color:var(--green)">Never</td>
+          <td>Job-scoped, expires in minutes</td>
+          <td style="color:var(--green)">✓ Preferred</td>
+        </tr>
+        <tr>
+          <td>GitHub Encrypted Secret</td>
+          <td style="color:var(--orange)">Manually</td>
+          <td>Repo or environment</td>
+          <td>OK for non-cloud secrets</td>
+        </tr>
+        <tr>
+          <td>Hardcoded in YAML</td>
+          <td>—</td>
+          <td>Public to all</td>
+          <td style="color:var(--red)">✗ Never</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── DEPLOYMENT STRATEGIES ── -->
+  <div id="deploy" class="section">
+    <div class="section-header">
+      <div class="section-tag">Module 06</div>
+      <h2 class="section-title">Deployment Strategies</h2>
+      <p class="section-desc">Zero-downtime deployments with rollback capability. Choose the right strategy for your risk tolerance and infrastructure.</p>
+    </div>
+
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>Strategy</th>
+          <th>Downtime</th>
+          <th>Rollback Speed</th>
+          <th>Traffic Split</th>
+          <th>Best For</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Rolling</strong></td>
+          <td style="color:var(--green)">Zero</td>
+          <td style="color:var(--orange)">Slow</td>
+          <td>Gradual</td>
+          <td>Most services</td>
+        </tr>
+        <tr>
+          <td><strong>Blue/Green</strong></td>
+          <td style="color:var(--green)">Zero</td>
+          <td style="color:var(--green)">Instant</td>
+          <td>All or nothing</td>
+          <td>Critical services</td>
+        </tr>
+        <tr>
+          <td><strong>Canary</strong></td>
+          <td style="color:var(--green)">Zero</td>
+          <td style="color:var(--green)">Fast</td>
+          <td>5% → 50% → 100%</td>
+          <td>High-risk deploys</td>
+        </tr>
+        <tr>
+          <td><strong>Recreate</strong></td>
+          <td style="color:var(--red)">Brief</td>
+          <td style="color:var(--orange)">Slow</td>
+          <td>None</td>
+          <td>Dev/staging only</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+        <span class="code-fname">Kubernetes Rolling + Canary via kubectl</span>
+        <button class="copy-btn" onclick="copyCode(this)">copy</button>
+      </div>
+      <div class="code-body"><pre><span class="k2">name</span>: <span class="str">Deploy to Kubernetes</span>
+
+<span class="k2">on</span>:
+  <span class="k2">push</span>:
+    <span class="k2">branches</span>: [<span class="str">main</span>]
+
+<span class="k2">jobs</span>:
+  <span class="k2">deploy</span>:
+    <span class="k2">runs-on</span>: <span class="str">ubuntu-latest</span>
+    <span class="k2">environment</span>: <span class="str">production</span>
+
+    <span class="k2">steps</span>:
+      - <span class="k2">uses</span>: <span class="str">actions/checkout@v4</span>
+
+      - <span class="k2">name</span>: <span class="str">Set up kubeconfig</span>
+        <span class="k2">run</span>: |
+          mkdir -p ~/.kube
+          echo "${{ secrets.KUBECONFIG_B64 }}" | base64 -d > ~/.kube/config
+
+      - <span class="k2">name</span>: <span class="str">Update image tag</span>
+        <span class="k2">run</span>: |
+          kubectl set image deployment/my-app \
+            app=ghcr.io/org/app:sha-${{ github.sha }} \
+            -n production
+
+      - <span class="k2">name</span>: <span class="str">Wait for rollout</span>
+        <span class="k2">run</span>: |
+          kubectl rollout status deployment/my-app \
+            -n production \
+            --timeout=5m
+
+      - <span class="k2">name</span>: <span class="str">Run smoke tests</span>
+        <span class="k2">run</span>: |
+          ENDPOINT=$(kubectl get svc my-app -n production \
+            -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+          curl -f "http://$ENDPOINT/health" || exit 1
+
+      - <span class="k2">name</span>: <span class="str">Rollback on failure</span>
+        <span class="k2">if</span>: <span class="str">failure()</span>
+        <span class="k2">run</span>: |
+          echo "🔴 Deployment failed — rolling back"
+          kubectl rollout undo deployment/my-app -n production
+
+      - <span class="k2">name</span>: <span class="str">Notify Slack on success</span>
+        <span class="k2">if</span>: <span class="str">success()</span>
+        <span class="k2">uses</span>: <span class="str">slackapi/slack-github-action@v1</span>
+        <span class="k2">with</span>:
+          <span class="k2">channel-id</span>: <span class="str">C0DEPLOYMENTS</span>
+          <span class="k2">slack-message</span>: <span class="str">":rocket: Deployed ${{ github.sha }} to production"</span>
+        <span class="k2">env</span>:
+          <span class="k2">SLACK_BOT_TOKEN</span>: <span class="str">${{ secrets.SLACK_BOT_TOKEN }}</span></pre></div>
+    </div>
+  </div>
+
+  <!-- ── ADVANCED ── -->
+  <div id="advanced" class="section">
+    <div class="section-header">
+      <div class="section-tag">Module 07</div>
+      <h2 class="section-title">Advanced Patterns</h2>
+      <p class="section-desc">Reusable workflows, composite actions, matrix strategies, and monorepo-aware change detection.</p>
+    </div>
+
+    <div class="inner-tabs">
+      <button class="inner-tab active" onclick="switchInner('adv', 'reusable')">Reusable Workflows</button>
+      <button class="inner-tab" onclick="switchInner('adv', 'composite')">Composite Actions</button>
+      <button class="inner-tab" onclick="switchInner('adv', 'matrix')">Dynamic Matrix</button>
+    </div>
+
+    <div id="adv-reusable" class="inner-panel active">
+      <div class="callout callout-tip">
+        <strong>💡 Reusable workflows</strong> let you define a workflow once and call it from multiple repositories — critical for platform teams maintaining standards across many services.
+      </div>
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+          <span class="code-fname">.github/workflows/reusable-go-ci.yml (in shared repo)</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <div class="code-body"><pre><span class="k2">name</span>: <span class="str">Reusable Go CI</span>
+
+<span class="k2">on</span>:
+  <span class="k2">workflow_call</span>:
+    <span class="k2">inputs</span>:
+      <span class="k2">go-version</span>:
+        <span class="k2">type</span>: <span class="str">string</span>
+        <span class="k2">default</span>: <span class="str">'1.22'</span>
+      <span class="k2">coverage-threshold</span>:
+        <span class="k2">type</span>: <span class="str">number</span>
+        <span class="k2">default</span>: <span class="num">80</span>
+    <span class="k2">secrets</span>:
+      <span class="k2">CODECOV_TOKEN</span>:
+        <span class="k2">required</span>: <span class="kw">false</span>
+
+<span class="k2">jobs</span>:
+  <span class="k2">ci</span>:
+    <span class="k2">runs-on</span>: <span class="str">ubuntu-latest</span>
+    <span class="k2">steps</span>:
+      <span class="cm"># ... standard Go CI steps using inputs ...</span>
+      - <span class="k2">uses</span>: <span class="str">actions/setup-go@v5</span>
+        <span class="k2">with</span>:
+          <span class="k2">go-version</span>: <span class="str">${{ inputs.go-version }}</span>
+
+<span class="cm"># ─────────────────────────────────────────────────────
+# In any consuming repo:</span>
+
+<span class="k2">name</span>: <span class="str">CI</span>
+
+<span class="k2">on</span>: [<span class="str">push</span>, <span class="str">pull_request</span>]
+
+<span class="k2">jobs</span>:
+  <span class="k2">ci</span>:
+    <span class="k2">uses</span>: <span class="str">org/platform-workflows/.github/workflows/reusable-go-ci.yml@main</span>
+    <span class="k2">with</span>:
+      <span class="k2">go-version</span>: <span class="str">'1.22'</span>
+      <span class="k2">coverage-threshold</span>: <span class="num">85</span>
+    <span class="k2">secrets</span>:
+      <span class="k2">CODECOV_TOKEN</span>: <span class="str">${{ secrets.CODECOV_TOKEN }}</span></pre></div>
+      </div>
+    </div>
+
+    <div id="adv-composite" class="inner-panel">
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+          <span class="code-fname">.github/actions/setup-go-cache/action.yml</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <div class="code-body"><pre><span class="k2">name</span>: <span class="str">Setup Go with Cache</span>
+<span class="k2">description</span>: <span class="str">Sets up Go and restores module + build caches</span>
+
+<span class="k2">inputs</span>:
+  <span class="k2">go-version-file</span>:
+    <span class="k2">description</span>: <span class="str">Path to go.mod for version pinning</span>
+    <span class="k2">default</span>: <span class="str">go.mod</span>
+
+<span class="k2">runs</span>:
+  <span class="k2">using</span>: <span class="str">composite</span>
+  <span class="k2">steps</span>:
+    - <span class="k2">uses</span>: <span class="str">actions/setup-go@v5</span>
+      <span class="k2">with</span>:
+        <span class="k2">go-version-file</span>: <span class="str">${{ inputs.go-version-file }}</span>
+        <span class="k2">cache</span>: <span class="kw">true</span>
+
+    - <span class="k2">name</span>: <span class="str">Cache Go build cache</span>
+      <span class="k2">uses</span>: <span class="str">actions/cache@v4</span>
+      <span class="k2">with</span>:
+        <span class="k2">path</span>: ~/.cache/go-build
+        <span class="k2">key</span>: <span class="str">${{ runner.os }}-go-build-${{ hashFiles('**/*.go') }}</span>
+        <span class="k2">restore-keys</span>: |
+          ${{ runner.os }}-go-build-
+
+<span class="cm"># ─────────────────────────────────────────────────────
+# Use it in any workflow:</span>
+
+    - <span class="k2">name</span>: <span class="str">Setup Go</span>
+      <span class="k2">uses</span>: <span class="str">./.github/actions/setup-go-cache</span></pre></div>
+      </div>
+    </div>
+
+    <div id="adv-matrix" class="inner-panel">
+      <div class="callout callout-tip">
+        <strong>💡 Dynamic Matrix:</strong> Generate matrix values at runtime from a script — test only affected services in a monorepo, or build only changed packages.
+      </div>
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+          <span class="code-fname">Dynamic matrix from changed files</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <div class="code-body"><pre><span class="k2">jobs</span>:
+  <span class="k2">detect-changes</span>:
+    <span class="k2">runs-on</span>: <span class="str">ubuntu-latest</span>
+    <span class="k2">outputs</span>:
+      <span class="k2">services</span>: <span class="str">${{ steps.detect.outputs.services }}</span>
+
+    <span class="k2">steps</span>:
+      - <span class="k2">uses</span>: <span class="str">actions/checkout@v4</span>
+        <span class="k2">with</span>:
+          <span class="k2">fetch-depth</span>: <span class="num">2</span>
+
+      - <span class="k2">id</span>: <span class="str">detect</span>
+        <span class="k2">name</span>: <span class="str">Detect changed services</span>
+        <span class="k2">run</span>: |
+          CHANGED=$(git diff --name-only HEAD~1 HEAD \
+            | grep '^services/' \
+            | cut -d/ -f2 \
+            | sort -u \
+            | jq -R . | jq -sc .)
+          echo "services=$CHANGED" >> $GITHUB_OUTPUT
+          echo "Changed: $CHANGED"
+
+  <span class="k2">build-services</span>:
+    <span class="k2">needs</span>: <span class="str">detect-changes</span>
+    <span class="k2">if</span>: <span class="str">needs.detect-changes.outputs.services != '[]'</span>
+    <span class="k2">runs-on</span>: <span class="str">ubuntu-latest</span>
+    <span class="k2">strategy</span>:
+      <span class="k2">fail-fast</span>: <span class="kw">false</span>
+      <span class="k2">matrix</span>:
+        <span class="k2">service</span>: <span class="str">${{ fromJson(needs.detect-changes.outputs.services) }}</span>
+
+    <span class="k2">steps</span>:
+      - <span class="k2">uses</span>: <span class="str">actions/checkout@v4</span>
+
+      - <span class="k2">name</span>: <span class="str">Build ${{ matrix.service }}</span>
+        <span class="k2">run</span>: |
+          cd services/${{ matrix.service }}
+          make build test docker-push</pre></div>
+      </div>
+    </div>
+
+    <ul class="checklist" style="margin-top: 36px;">
+      <li><span>Use <code>workflow_call</code> for reusable workflows — version them with tags, not <code>@main</code></span></li>
+      <li><span>Composite actions live inside your repo; share logic without external deps</span></li>
+      <li><span>Dynamic matrices prevent running 50 builds when only 2 services changed</span></li>
+      <li><span>Use <code>fail-fast: false</code> in matrices so all jobs report results even when one fails</span></li>
+      <li><span>Always pin third-party actions to a commit SHA, not a tag, to prevent supply chain attacks</span></li>
+    </ul>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <div class="footer-brand">CI/CD Mastery — Go &amp; JS/TS with GitHub Actions</div>
+  <div class="footer-links">
+    <a href="https://docs.github.com/en/actions" target="_blank">GH Actions Docs</a>
+    <a href="https://goreleaser.com" target="_blank">GoReleaser</a>
+    <a href="https://docs.docker.com/build/buildkit/" target="_blank">BuildKit</a>
+  </div>
+</div>
+
+<script>
+  function switchTab(id) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    const tabs = document.querySelectorAll('.nav-tab');
+    const tabMap = { overview: 0, golang: 1, jsts: 2, docker: 3, secrets: 4, deploy: 5, advanced: 6 };
+    tabs[tabMap[id]].classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function switchInner(ns, id) {
+    const prefix = ns + '-';
+    document.querySelectorAll(`[id^="${prefix}"]`).forEach(p => p.classList.remove('active'));
+    document.getElementById(prefix + id).classList.add('active');
+    // find which inner-tabs group
+    const panel = document.getElementById(prefix + id);
+    const tabs = panel.closest('.section').querySelectorAll('.inner-tab');
+    tabs.forEach(t => t.classList.remove('active'));
+    const idx = Array.from(document.querySelectorAll(`[id^="${prefix}"]`))
+      .findIndex(p => p.id === prefix + id);
+    if (tabs[idx]) tabs[idx].classList.add('active');
+  }
+
+  function copyCode(btn) {
+    const pre = btn.closest('.code-block').querySelector('pre');
+    navigator.clipboard.writeText(pre.innerText).then(() => {
+      btn.textContent = 'copied!';
+      btn.style.color = 'var(--green)';
+      setTimeout(() => { btn.textContent = 'copy'; btn.style.color = ''; }, 1800);
+    });
+  }
+</script>
+</body>
+</html>
